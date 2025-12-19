@@ -1,0 +1,9 @@
+[package]
+name = "photApp"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = "0.27"
+egui = "0.27"
+egui_plot = "0.27"
