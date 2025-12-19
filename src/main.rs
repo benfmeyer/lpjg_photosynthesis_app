@@ -5,6 +5,9 @@ use egui_plot::{Line, Plot, PlotBounds, PlotPoints};
 mod farquhar_collatz;
 use farquhar_collatz::FarquharParams;
 
+mod rectangular;
+use rectangular::RectangularParams;
+
 #[derive(Clone, Copy, PartialEq)]
 enum ModelChoice {
     Rectangular,
@@ -12,8 +15,7 @@ enum ModelChoice {
 }
 
 struct PhotoApp {
-    alpha: f64,
-    a_max: f64,
+    // removed alpha and a_max - moved into rectangular params module
     auto_bounds: bool,
     x_min: f64,
     x_max: f64,
@@ -21,20 +23,22 @@ struct PhotoApp {
     y_max: f64,
     model: ModelChoice,
     farquhar: FarquharParams,
+    rectangular: RectangularParams,
 }
 
 impl Default for PhotoApp {
     fn default() -> Self {
         Self {
-            alpha: 0.02,
-            a_max: 20.0,
+            // alpha: 0.02,
+            // a_max: 20.0,
             auto_bounds: true,
             x_min: 0.0,
-            x_max: 300.0,
+            x_max: 40.0,
             y_min: 0.0,
             y_max: 25.0,
             model: ModelChoice::Rectangular,
             farquhar: FarquharParams::default(),
+            rectangular: RectangularParams::default(),
         }
     }
 }
@@ -51,16 +55,23 @@ impl eframe::App for PhotoApp {
                 })
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut self.model, ModelChoice::Rectangular, "Rectangular");
-                    ui.selectable_value(&mut self.model, ModelChoice::Farquhar, "Faquhar");
+                    ui.selectable_value(&mut self.model, ModelChoice::Farquhar, "Farquhar");
                 });
 
             if self.model == ModelChoice::Rectangular {
                 ui.collapsing("Rectangular params", |ui| {
-                    ui.add(egui::Slider::new(&mut self.alpha, 0.001..=0.05)
+                    ui.add(egui::Slider::new(&mut self.rectangular.alpha, 0.001..=0.05)
                         .text("Quantum efficiency (α)"));
 
-                    ui.add(egui::Slider::new(&mut self.a_max, 5.0..=50.0)
+                    ui.add(egui::Slider::new(&mut self.rectangular.a_max, 5.0..=50.0)
                         .text("Max assimilation (Amax)"));
+
+                    ui.separator();
+
+                    ui.horizontal(|ui| {
+                        ui.add(egui::DragValue::new(&mut self.rectangular.q10).speed(0.01).prefix("Q10: "));
+                        ui.add(egui::DragValue::new(&mut self.rectangular.t_ref).speed(0.1).prefix("Tref (°C): "));
+                    });
                 });
             }
 
@@ -175,15 +186,14 @@ impl eframe::App for PhotoApp {
 
             Plot::new("photosynthesis_plot")
                 .auto_bounds(Vec2b::new(self.auto_bounds, self.auto_bounds))
-                .x_axis_label("Light intensity")
+                .x_axis_label("Temperature (°C)")
                 .y_axis_label("Photosynthetic rate")
                 .show(ui, |plot_ui| {
-                    let points = self.compute_curve(plot_x_min, plot_x_max, samples);
                     let points = match self.model {
-                        ModelChoice::Rectangular => self.compute_curve(plot_x_min, plot_x_max, samples),
-                        ModelChoice::Farquhar => {
-                            farquhar_collatz::compute_curve(plot_x_min, dx, samples, &self.farquhar)
+                        ModelChoice::Rectangular => {
+                            rectangular::compute_curve(plot_x_min, dx, samples, &self.rectangular)
                         }
+                        ModelChoice::Farquhar => farquhar_collatz::compute_curve(plot_x_min, dx, samples, &self.farquhar),
                     };
                     let plot_points: PlotPoints = points.into();
                     let line =Line::new(plot_points);
@@ -196,24 +206,6 @@ impl eframe::App for PhotoApp {
                     plot_ui.line(line);
                 });
         });
-    }
-}
-
-impl PhotoApp {
-    fn compute_curve(&self, x_min: f64, x_max: f64, samples: usize) -> Vec<[f64; 2]> {
-        let mut pts = Vec::with_capacity(samples);
-        
-        let dx = (x_max - x_min) / (samples as f64 - 1.0);
-        
-        for i in 0..samples {
-            let light = x_min + i as f64 * dx;
-            
-            let rate = (self.alpha * light)
-                / (1.0 + (self.alpha * light / self.a_max));
-            pts.push([light, rate]);
-        }
-
-        pts
     }
 }
 
