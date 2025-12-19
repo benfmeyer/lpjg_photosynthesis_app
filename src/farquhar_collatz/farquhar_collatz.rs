@@ -5,7 +5,7 @@ use super::q10_lookup::LookupQ10;
 
 const PATMOS: f64 = 1.0e5;
 const PO2: f64 = 2.09e4;
-const CO2_CONV: f64 = 1.0e6;
+const CO2_CONV: f64 = 1.0e-6;
 const ALPHA_C3: f64 = 0.08;
 const BC3: f64 = 0.015;
 const THETA: f64 = 0.7;
@@ -93,13 +93,13 @@ pub fn compute_curve(
 
         let gammastar = PO2 / 2.0 / tair_tau;
         let pi_co2 = params.lambda * params.co2 * PATMOS * CO2_CONV;
-
+        
         let c2 = (pi_co2 - gammastar) / (pi_co2 + tair_kc * (1.0 + PO2 / tair_ko));
         let c1 = (pi_co2 - gammastar) / (pi_co2 + 2.0 * gammastar) * ALPHA_C3;
-
+        dbg!(c2, pi_co2, gammastar);
         let vmax = calc_vmax(params.daylength, c1, c2, tscalar, apar);
 
-        let rd_g = vmax * BC3;
+        let _rd_g = vmax * BC3;
         let je = c1 * tscalar * apar * CATMASS * CQ / params.daylength;
         let jc = c2 * vmax / 24.0;
 
