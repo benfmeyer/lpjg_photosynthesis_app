@@ -1,5 +1,3 @@
-use std::f32::MAX;
-
 use super::q10_lookup::LookupQ10;
 
 
@@ -96,17 +94,19 @@ pub fn compute_curve(
         
         let c2 = (pi_co2 - gammastar) / (pi_co2 + tair_kc * (1.0 + PO2 / tair_ko));
         let c1 = (pi_co2 - gammastar) / (pi_co2 + 2.0 * gammastar) * ALPHA_C3;
-        dbg!(c2, pi_co2, gammastar);
+        
         let vmax = calc_vmax(params.daylength, c1, c2, tscalar, apar);
 
-        let _rd_g = vmax * BC3;
+        let rd_g = vmax * BC3;
         let je = c1 * tscalar * apar * CATMASS * CQ / params.daylength;
         let jc = c2 * vmax / 24.0;
 
         let adg_g = (je + jc - ((je + jc) * (je + jc) - 4.0 * THETA * je * jc).sqrt()) / 
             (2.0 * THETA) * params.daylength;
 
-        pts.push([tair, adg_g]);
+        let net_assim = adg_g -rd_g;
+
+        pts.push([tair, net_assim]);
         
 
     }
